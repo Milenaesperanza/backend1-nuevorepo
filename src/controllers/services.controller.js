@@ -1,9 +1,15 @@
 export const createServicesController = (servicesService) => ({
   async getServices(request, response) {
+    const query = request.validatedQuery ?? request.query;
     const services = await servicesService.getServices({
-      category: request.query.category,
-      available: request.query.available,
-      search: request.query.search,
+      category: query.category,
+      available: query.available,
+      search: query.search,
+      page: query.page,
+      limit: query.limit,
+      sortBy: query.sortBy,
+      order: query.order,
+      withMeta: true,
     });
 
     response.status(200).json(services);

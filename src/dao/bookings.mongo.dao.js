@@ -9,14 +9,14 @@ export class BookingsMongoDao {
   }
 
   async getById(id) {
-    return BookingModel.findOne({ id }).lean();
+    return BookingModel.findOne({ id }).populate('services.service').lean();
   }
 
   async update(id, booking) {
     return BookingModel.findOneAndUpdate({ id }, booking, {
       returnDocument: 'after',
       runValidators: true,
-    }).lean();
+    }).populate('services.service').lean();
   }
 
   async getAll() {

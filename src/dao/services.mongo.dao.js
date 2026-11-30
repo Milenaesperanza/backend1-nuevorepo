@@ -14,6 +14,49 @@ export class ServicesMongoDao {
     return services.map(toPublicService);
   }
 
+  async getPage({ category, available, search, page, limit, sortBy, order }) {
+    const filters = {};
+
+    if (category) {
+      filters.category = new RegExp(`^${escapeRegExp(category.trim())}$`, 'i');
+    }
+
+    if (available !== undefined) {
+      filters.available = available === true || available === 'true';
+    }
+
+    if (search?.trim()) {
+      const searchExpression = new RegExp(escapeRegExp(search.trim()), 'i');
+      filters.$or = [
+        { name: searchExpression },
+        { description: searchExpression },
+        { category: searchExpression },
+      ];
+    }
+
+    const currentPage = Number(page);
+    const pageSize = Number(limit);
+    const sortOrder = order === 'desc' ? -1 : 1;
+    const [services, total] = await Promise.all([
+      ServiceModel.find(filters)
+        .sort({ [sortBy]: sortOrder })
+        .skip((currentPage - 1) * pageSize)
+        .limit(pageSize)
+        .lean(),
+      ServiceModel.countDocuments(filters),
+    ]);
+
+    return {
+      services: services.map(toPublicService),
+      total,
+      page: currentPage,
+      limit: pageSize,
+      totalPages: Math.ceil(total / pageSize),
+      hasPrevPage: currentPage > 1,
+      hasNextPage: currentPage < Math.ceil(total / pageSize),
+    };
+  }
+
   async getById(id) {
     return toPublicService(await ServiceModel.findOne({ id }).lean());
   }
@@ -42,3 +85,5 @@ export class ServicesMongoDao {
     return ServiceModel.findOneAndDelete({ id }).lean().then(toPublicService);
   }
 }
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

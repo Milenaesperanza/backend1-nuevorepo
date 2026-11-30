@@ -78,6 +78,19 @@ El listado acepta filtros opcionales:
 GET /api/services?category=peluqueria&available=true&search=baño
 ```
 
+Los parámetros `category`, `available` y `search` filtran el catálogo. `page` comienza en 1,
+`limit` acepta hasta 100 resultados, `sortBy` puede ser `id`, `name`, `duration`, `price`,
+`category` o `available`, y `order` puede ser `asc` o `desc`.
+
+Ejemplo completo:
+
+```text
+GET /api/services?category=peluqueria&available=true&search=baño&page=1&limit=10&sortBy=price&order=asc
+```
+
+La respuesta incluye los servicios y los metadatos `total`, `page`, `limit`, `totalPages`,
+`hasPrevPage` y `hasNextPage`.
+
 ### Uso de la capa de servicios
 
 ```js
@@ -182,3 +195,18 @@ Las vistas consultan MongoDB mediante las capas existentes de services, reposito
 La disponibilidad puede cambiarse desde las vistas de servicios o disponibilidad. Socket.IO
 emite el evento `service:toggle-availability` desde el navegador y difunde `services:updated`
 a todos los clientes conectados, sin recargar la página.
+
+## Validaciones y relaciones
+
+Los cuerpos de creación y actualización se validan con Zod antes de llegar a MongoDB:
+
+- `POST /api/services`: valida los datos del servicio.
+- `PUT /api/services/:sid`: valida los campos enviados para actualizar.
+- `POST /api/bookings`: valida los datos del cliente y los servicios solicitados.
+- `POST /api/bookings/:bid/services/:sid`: valida los parámetros de la reserva y del servicio.
+
+Los datos inválidos responden con estado `400` y un mensaje claro.
+
+Las reservas guardan cada servicio como una referencia `ObjectId`. Al consultar
+`GET /api/bookings/:bid`, se usa `populate` y se devuelve la información completa de cada
+servicio asociado, junto con la cantidad solicitada.

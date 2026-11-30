@@ -7,6 +7,11 @@ export class ServicesRepository {
     return this.dao.getAll();
   }
 
+  async getPage(filters) {
+    if (typeof this.dao.getPage !== 'function') return null;
+    return this.dao.getPage(filters);
+  }
+
   async getById(id) {
     return this.dao.getById(id);
   }

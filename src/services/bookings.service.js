@@ -33,6 +33,13 @@ export class BookingsService {
 
     const serviceReference = service._id;
 
+    // getById uses populate, so normalize populated services back to ObjectIds
+    // before saving the booking again.
+    booking.services = booking.services.map((item) => ({
+      service: item.service?._id ?? item.service,
+      quantity: item.quantity,
+    }));
+
     const bookingService = booking.services.find(
       (item) => item.service.toString() === serviceReference.toString()
     );
@@ -102,6 +109,11 @@ export class BookingsService {
 
     const services = await Promise.all(
       booking.services.map(async (item) => {
+        if (item.service && typeof item.service === 'object' && item.service.id) {
+          const { _id, ...service } = item.service;
+          return { service, quantity: item.quantity };
+        }
+
         const service = await this.servicesService.getServiceByMongoId(item.service);
         return {
           service: service?.id ?? item.service.toString(),
